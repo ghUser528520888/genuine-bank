@@ -22,12 +22,14 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          # No caching — downloads Maven dependencies from scratch every run
 
       - name: Install Maven (naive — apt-get install)
         run: |
           sudo apt-get update
           sudo apt-get install -y maven
+
+      - name: Install parent POM (no cache)
+        run: mvn -N install -DskipTests
 
       - name: Build common module
         run: mvn -f common/pom.xml clean compile
@@ -51,14 +53,16 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          # No caching
 
       - name: Install Maven (naive)
         run: |
           sudo apt-get update
           sudo apt-get install -y maven
 
-      - name: Install common module (no cache)
+      - name: Install parent POM (no cache)
+        run: mvn -N install -DskipTests
+
+      - name: Build and install common module (no cache)
         run: mvn -f common/pom.xml clean install -DskipTests
 
       - name: Build auth-service
