@@ -25,14 +25,33 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'  # <-- CACHED: Maven dependencies
 
+      - name: Configure Maven mirror and retry
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>central-mirror</id>
+                <name>Central Mirror (repo1)</name>
+                <url>https://repo1.maven.org/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
+      - name: Install parent POM
+        run: mvn -N install -DskipTests -Dmaven.wagon.http.retryHandler.count=3
+
       - name: Build common module
-        run: mvn -f common/pom.xml clean compile
+        run: mvn -f common/pom.xml clean compile -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Run common tests
-        run: mvn -f common/pom.xml test
+        run: mvn -f common/pom.xml test -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Install common to local repo
-        run: mvn -f common/pom.xml install -DskipTests
+        run: mvn -f common/pom.xml install -DskipTests -Dmaven.wagon.http.retryHandler.count=3
 
   # Job 2: Build and test auth-service (depends on common)
   build-auth-service:
@@ -49,20 +68,36 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'  # <-- CACHED: Maven dependencies
 
+      - name: Configure Maven mirror and retry
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml << 'EOF'
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>central-mirror</id>
+                <name>Central Mirror (repo1)</name>
+                <url>https://repo1.maven.org/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          EOF
+
       - name: Install parent POM
-        run: mvn -N install -DskipTests
+        run: mvn -N install -DskipTests -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Build and install common module
-        run: mvn -f common/pom.xml clean install -DskipTests
+        run: mvn -f common/pom.xml clean install -DskipTests -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Build auth-service
-        run: mvn -f auth-service/pom.xml clean compile
+        run: mvn -f auth-service/pom.xml clean compile -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Run auth-service tests
-        run: mvn -f auth-service/pom.xml test
+        run: mvn -f auth-service/pom.xml test -Dmaven.wagon.http.retryHandler.count=3
 
       - name: Package auth-service
-        run: mvn -f auth-service/pom.xml package -DskipTests
+        run: mvn -f auth-service/pom.xml package -DskipTests -Dmaven.wagon.http.retryHandler.count=3
 
   # Job 3: Build and test frontend (no dependency on backend, runs in parallel with build-common)
   build-frontend:
