@@ -11,7 +11,10 @@ WORKDIR /app
 # Copy the entire project (no .dockerignore optimization)
 COPY . .
 
-# Build the common module first (no cache)
+# Install parent POM (no cache)
+RUN mvn -N install -DskipTests
+
+# Build common module first (no cache)
 RUN mvn -f common/pom.xml clean install -DskipTests
 
 # Build auth-service (no cache, no offline mode)
