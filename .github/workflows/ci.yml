@@ -125,13 +125,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set lowercase repo name for Docker tags
+        id: repo
+        run: echo "name=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
+
       - name: Build and push auth-service image (no cache)
         uses: docker/build-push-action@v5
         with:
           context: .
           file: auth-service/Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}/auth-service:latest,ghcr.io/${{ github.repository }}/auth-service:${{ github.sha }}
+          tags: ghcr.io/${{ steps.repo.outputs.name }}/auth-service:latest,ghcr.io/${{ steps.repo.outputs.name }}/auth-service:${{ github.sha }}
           # No cache — no cache-from or cache-to
 
       - name: Build and push frontend image (no cache)
@@ -140,5 +144,5 @@ jobs:
           context: frontend
           file: frontend/Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository }}/frontend:latest,ghcr.io/${{ github.repository }}/frontend:${{ github.sha }}
+          tags: ghcr.io/${{ steps.repo.outputs.name }}/frontend:latest,ghcr.io/${{ steps.repo.outputs.name }}/frontend:${{ github.sha }}
           # No cache
