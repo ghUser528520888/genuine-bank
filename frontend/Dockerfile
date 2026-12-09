@@ -1,26 +1,34 @@
-# Dockerfile for frontend (React + Vite)
-# Naive single-stage build — no multi-stage optimization, no layer caching
+# Dockerfile for frontend (React + Vite) — Multi-stage optimized build
+# Stage 1: Build (uses full Node)
+# Stage 2: Serve (uses nginx — much smaller image)
 
-FROM node:22
-
-# Install dependencies globally (no cache)
-RUN npm install -g npm@latest
+# Stage 1: Build
+FROM node:22 AS build
 
 WORKDIR /app
 
-# Copy the entire frontend directory
-COPY . .
+# Copy package files first (layer caching for dependencies)
+COPY package.json package-lock.json ./
 
-# Install dependencies from scratch (no cache, no lockfile reuse)
-RUN npm install
+# Install dependencies
+RUN npm ci
+
+# Copy source code
+COPY . .
 
 # Build the app
 RUN npm run build
 
+# Stage 2: Serve (nginx — much smaller than Node)
+FROM nginx:alpine
+
+# Copy built assets from build stage
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copy nginx config (optional custom config)
+# COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 # Expose port
-EXPOSE 5173
+EXPOSE 80
 
-# Serve the built app using a simple static server
-RUN npm install -g serve
-
-CMD ["serve", "-s", "dist", "-l", "5173"]
+# nginx starts automatically
