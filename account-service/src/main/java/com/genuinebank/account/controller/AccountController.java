@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,5 +40,19 @@ public class AccountController {
             @Valid @RequestBody CreateAccountRequest request) {
         AccountResponse account = accountService.createAccount(request);
         return ResponseEntity.ok(ApiResponse.success(account, "Account created"));
+    }
+
+    @PutMapping("/{id}/debit")
+    public ResponseEntity<ApiResponse<AccountResponse>> debit(
+            @PathVariable("id") UUID id, @RequestParam("amount") BigDecimal amount) {
+        AccountResponse account = accountService.debit(id, amount);
+        return ResponseEntity.ok(ApiResponse.success(account, "Debited"));
+    }
+
+    @PutMapping("/{id}/credit")
+    public ResponseEntity<ApiResponse<AccountResponse>> credit(
+            @PathVariable("id") UUID id, @RequestParam("amount") BigDecimal amount) {
+        AccountResponse account = accountService.credit(id, amount);
+        return ResponseEntity.ok(ApiResponse.success(account, "Credited"));
     }
 }
