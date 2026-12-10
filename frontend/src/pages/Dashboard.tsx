@@ -62,6 +62,12 @@ export default function DashboardPage() {
           </div>
 
           <div className="card">
+            <h3 className="card-title">Cards</h3>
+            <p className="card-body">View and manage your debit and credit cards.</p>
+            <a href="/cards" className="btn btn-secondary btn-sm" style={{ marginTop: '0.5rem' }}>Go to Cards</a>
+          </div>
+
+          <div className="card">
             <h3 className="card-title">Account Status</h3>
             <p className="card-body text-success font-semibold">Active</p>
           </div>
