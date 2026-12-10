@@ -22,7 +22,7 @@ export default function CardsPage() {
 
   const fetchCards = async () => {
     try {
-      const res = await api.get('http://localhost:8085/api/cards?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get('/api/cards?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
       setCards(res.data.data);
     } catch (err) {
       console.error('Failed to fetch cards', err);
@@ -34,7 +34,7 @@ export default function CardsPage() {
   const handleToggle = async (card: Card) => {
     const action = card.status === 'ACTIVE' ? 'lock' : 'unlock';
     try {
-      await api.put(`http://localhost:8085/api/cards/${card.id}/${action}`);
+      await api.put(`/api/cards/${card.id}/${action}`);
       setMessage(`Card ${action}ed`);
       setError('');
       fetchCards();

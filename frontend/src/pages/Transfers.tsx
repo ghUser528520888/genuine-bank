@@ -44,7 +44,7 @@ export default function TransfersPage() {
 
   const fetchAccounts = async () => {
     try {
-      const res = await api.get('http://localhost:8083/api/accounts?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get('/api/accounts?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
       setAccounts(res.data.data);
       if (res.data.data.length > 0) {
         setSourceId(res.data.data[0].id);
@@ -67,7 +67,7 @@ export default function TransfersPage() {
       if (searchTerm) params.append('search', searchTerm);
       params.append('page', pageNum.toString());
       params.append('size', pageSize.toString());
-      const res = await api.get(`http://localhost:8084/api/transactions?${params.toString()}`);
+      const res = await api.get(`/api/transactions?${params.toString()}`);
       // res.data.data is a Page object from Spring (content, totalElements, totalPages, last)
       const pageData = res.data.data;
       setTransactions(pageData.content || pageData);
@@ -101,7 +101,7 @@ export default function TransfersPage() {
     setMessage('');
     setError('');
     try {
-      await api.post('http://localhost:8084/api/transactions/transfers', {
+      await api.post('/api/transactions/transfers', {
         sourceAccountId: sourceId,
         targetAccountId: targetId,
         amount: parseFloat(amount),

@@ -26,7 +26,7 @@ export default function AccountsPage() {
   const fetchAccounts = async () => {
     try {
       // Use a default customerId for now - in production this comes from user context
-      const res = await api.get('http://localhost:8083/api/accounts?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get('/api/accounts?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
       setAccounts(res.data.data);
     } catch (err) {
       console.error('Failed to fetch accounts', err);
@@ -38,7 +38,7 @@ export default function AccountsPage() {
   const handleCreate = async () => {
     setCreating(true);
     try {
-      await api.post('http://localhost:8083/api/accounts', {
+      await api.post('/api/accounts', {
         customerId: 'b371d3aa-60c3-40df-a6c5-c17a9b85a8e8',
         accountType: newType,
         initialDeposit: parseFloat(newDeposit),

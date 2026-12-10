@@ -30,7 +30,7 @@ export default function ProfilePage() {
 
   const fetchProfile = async () => {
     try {
-      const res = await api.get('http://localhost:8082/api/customers/me');
+      const res = await api.get('/api/customers/me');
       setProfile(res.data.data);
       setFormData({
         phone: res.data.data.phone,
@@ -50,7 +50,7 @@ export default function ProfilePage() {
     setSaving(true);
     setMessage('');
     try {
-      const res = await api.put('http://localhost:8082/api/customers/me', formData);
+      const res = await api.put('/api/customers/me', formData);
       setProfile(res.data.data);
       setEditing(false);
       setMessage('Profile updated successfully');

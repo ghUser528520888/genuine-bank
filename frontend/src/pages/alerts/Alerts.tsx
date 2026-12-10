@@ -23,7 +23,7 @@ export default function AlertsPage() {
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('http://localhost:8086/api/notifications?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get('/api/notifications?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
       setNotifications(res.data.data || []);
       setError('');
     } catch (err: any) {

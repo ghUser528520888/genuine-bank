@@ -1,0 +1,29 @@
+# Dockerfile for gateway (Spring Cloud Gateway) — Multi-stage optimized build
+# Stage 1: Build (uses full JDK)
+# Stage 2: Runtime (uses slim JRE — much smaller image)
+
+# Stage 1: Build
+FROM eclipse-temurin:17-jdk AS build
+
+RUN apt-get update && apt-get install -y maven && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY . .
+
+RUN mvn -N install -DskipTests
+
+RUN mvn -f common/pom.xml clean install -DskipTests
+
+RUN mvn -f gateway/pom.xml clean package -DskipTests
+
+# Stage 2: Runtime (slim JRE — much smaller image)
+FROM eclipse-temurin:17-jre
+
+WORKDIR /app
+
+COPY --from=build /app/gateway/target/gateway-1.0.0-SNAPSHOT.jar app.jar
+
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
