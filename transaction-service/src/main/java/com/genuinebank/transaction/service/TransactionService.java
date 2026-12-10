@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -71,9 +72,9 @@ public class TransactionService {
         return TransactionResponse.from(transaction);
     }
 
-    public Page<TransactionResponse> getTransactions(UUID accountId, int page, int size) {
+    public Page<TransactionResponse> getTransactions(UUID accountId, String status, Instant startDate, Instant endDate, String search, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return transactionRepository.findBySourceAccountIdOrTargetAccountId(accountId, accountId, pageable)
+        return transactionRepository.findWithFilters(accountId, status, startDate, endDate, search, pageable)
                 .map(TransactionResponse::from);
     }
 

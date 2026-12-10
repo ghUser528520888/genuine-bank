@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
+import java.time.Instant;
 import java.util.UUID;
 
 @RestController
@@ -31,10 +32,16 @@ public class TransactionController {
 
     @GetMapping
     public ResponseEntity<ApiResponse<Page<TransactionResponse>>> getTransactions(
-            @RequestParam("accountId") UUID accountId,
+            @RequestParam(value = "accountId", required = false) UUID accountId,
+            @RequestParam(value = "status", required = false, defaultValue = "") String status,
+            @RequestParam(value = "startDate", required = false) String startDate,
+            @RequestParam(value = "endDate", required = false) String endDate,
+            @RequestParam(value = "search", required = false, defaultValue = "") String search,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = "10") int size) {
-        Page<TransactionResponse> transactions = transactionService.getTransactions(accountId, page, size);
+        Instant start = startDate != null ? Instant.parse(startDate) : null;
+        Instant end = endDate != null ? Instant.parse(endDate) : null;
+        Page<TransactionResponse> transactions = transactionService.getTransactions(accountId, status, start, end, search, page, size);
         return ResponseEntity.ok(ApiResponse.success(transactions, "Transactions retrieved"));
     }
 
