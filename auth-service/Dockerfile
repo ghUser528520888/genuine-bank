@@ -14,13 +14,13 @@ WORKDIR /app
 COPY . .
 
 # Install parent POM
-RUN mvn -N install -DskipTests -o 2>/dev/null || mvn -N install -DskipTests
+RUN mvn -N install -DskipTests
 
 # Build common module
-RUN mvn -f common/pom.xml clean install -DskipTests -o 2>/dev/null || mvn -f common/pom.xml clean install -DskipTests
+RUN mvn -f common/pom.xml clean install -DskipTests
 
 # Build auth-service
-RUN mvn -f auth-service/pom.xml clean package -DskipTests -o 2>/dev/null || mvn -f auth-service/pom.xml clean package -DskipTests
+RUN mvn -f auth-service/pom.xml clean package -DskipTests
 
 # Stage 2: Runtime (slim JRE — much smaller image)
 FROM eclipse-temurin:17-jre
