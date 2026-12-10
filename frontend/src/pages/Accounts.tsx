@@ -15,7 +15,6 @@ export default function AccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [customerId, setCustomerId] = useState('');
   const [newType, setNewType] = useState('CHECKING');
   const [newDeposit, setNewDeposit] = useState('0');
   const [creating, setCreating] = useState(false);
