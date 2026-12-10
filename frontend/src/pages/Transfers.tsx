@@ -17,6 +17,7 @@ interface Transaction {
   type: string;
   status: string;
   createdAt: string;
+  description?: string;
 }
 
 export default function TransfersPage() {
@@ -30,6 +31,8 @@ export default function TransfersPage() {
   const [transferring, setTransferring] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [filterAccount, setFilterAccount] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     fetchAccounts();
@@ -43,7 +46,7 @@ export default function TransfersPage() {
         setSourceId(res.data.data[0].id);
         if (res.data.data.length > 1) setTargetId(res.data.data[1].id);
       }
-      fetchHistory(res.data.data.length > 0 ? res.data.data[0].id : '');
+      fetchHistory(res.data.data);
     } catch (err) {
       console.error('Failed to fetch accounts', err);
     } finally {
@@ -51,13 +54,28 @@ export default function TransfersPage() {
     }
   };
 
-  const fetchHistory = async (accountId: string) => {
-    if (!accountId) return;
+  const fetchHistory = async (accountsList: Account[]) => {
+    if (accountsList.length === 0) return;
+    setLoading(true);
     try {
-      const res = await api.get(`http://localhost:8084/api/transactions?accountId=${accountId}`);
-      setTransactions(res.data.data);
+      const allTxns: Transaction[] = [];
+      for (const acc of accountsList) {
+        const res = await api.get(`http://localhost:8084/api/transactions?accountId=${acc.id}&page=0&size=50`);
+        const txns = res.data.data.content || res.data.data;
+        allTxns.push(...txns);
+      }
+      const seen = new Set<string>();
+      const unique = allTxns.filter((t) => {
+        if (seen.has(t.id)) return false;
+        seen.add(t.id);
+        return true;
+      });
+      unique.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setTransactions(unique);
     } catch (err) {
       console.error('Failed to fetch transactions', err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -74,7 +92,7 @@ export default function TransfersPage() {
     setMessage('');
     setError('');
     try {
-      await api.post('http://localhost:8084/api/transactions/transfers', {
+      const res = await api.post('http://localhost:8084/api/transactions/transfers', {
         sourceAccountId: sourceId,
         targetAccountId: targetId,
         amount: parseFloat(amount),
@@ -82,7 +100,8 @@ export default function TransfersPage() {
       });
       setMessage('Transfer completed successfully');
       setAmount('');
-      fetchHistory(sourceId);
+      fetchAccounts(); // refresh balances
+      fetchHistory(accounts);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Transfer failed');
     } finally {
@@ -91,6 +110,13 @@ export default function TransfersPage() {
   };
 
   const getAccountLabel = (acc: Account) => `${acc.accountType} (${acc.accountNumber}) - $${acc.balance.toFixed(2)}`;
+  const getAccountById = (id: string) => accounts.find((a) => a.id === id);
+
+  const filteredTransactions = transactions.filter((tx) => {
+    const matchesAccount = filterAccount === 'all' || tx.sourceAccountId === filterAccount || tx.targetAccountId === filterAccount;
+    const matchesSearch = searchTerm === '' || tx.id.toLowerCase().includes(searchTerm.toLowerCase()) || tx.amount.toString().includes(searchTerm);
+    return matchesAccount && matchesSearch;
+  });
 
   if (loading) return <div className="app-shell"><main className="main-content"><p>Loading...</p></main></div>;
 
@@ -155,30 +181,49 @@ export default function TransfersPage() {
         </div>
 
         <div className="card">
-          <h3 className="card-title mb-4">Transaction History</h3>
-          {transactions.length === 0 ? (
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="card-title">Transaction History ({filteredTransactions.length} of {transactions.length})</h3>
+            <div className="flex gap-2">
+              <select className="form-input" style={{ width: 'auto' }} value={filterAccount} onChange={(e) => setFilterAccount(e.target.value)}>
+                <option value="all">All Accounts</option>
+                {accounts.map((acc) => (
+                  <option key={acc.id} value={acc.id}>{acc.accountType} {acc.accountNumber}</option>
+                ))}
+              </select>
+              <input className="form-input" style={{ width: '200px' }} placeholder="Search by ID or amount" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            </div>
+          </div>
+          {filteredTransactions.length === 0 ? (
             <div className="empty-state">
-              <p>No transactions yet.</p>
+              <p>No transactions found.</p>
             </div>
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th>Type</th>
+                  <th>Transaction ID</th>
+                  <th>From</th>
+                  <th>To</th>
                   <th>Amount</th>
                   <th>Status</th>
                   <th>Date</th>
                 </tr>
               </thead>
               <tbody>
-                {transactions.map((tx) => (
-                  <tr key={tx.id}>
-                    <td>{tx.type}</td>
-                    <td>${tx.amount.toFixed(2)}</td>
-                    <td><span className="badge badge-active">{tx.status}</span></td>
-                    <td>{new Date(tx.createdAt).toLocaleString()}</td>
-                  </tr>
-                ))}
+                {filteredTransactions.map((tx) => {
+                  const fromAcc = getAccountById(tx.sourceAccountId);
+                  const toAcc = getAccountById(tx.targetAccountId);
+                  return (
+                    <tr key={tx.id}>
+                      <td className="text-sm text-muted">{tx.id.slice(0, 8)}...</td>
+                      <td>{fromAcc ? `${fromAcc.accountType} ${fromAcc.accountNumber}` : tx.sourceAccountId.slice(0, 8)}</td>
+                      <td>{toAcc ? `${toAcc.accountType} ${toAcc.accountNumber}` : tx.targetAccountId.slice(0, 8)}</td>
+                      <td className="font-semibold">${tx.amount.toFixed(2)}</td>
+                      <td><span className="badge badge-active">{tx.status}</span></td>
+                      <td>{new Date(tx.createdAt).toLocaleString()}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
