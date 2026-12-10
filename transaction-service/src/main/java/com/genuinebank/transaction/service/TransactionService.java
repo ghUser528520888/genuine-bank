@@ -11,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @Service
 public class TransactionService {
@@ -69,10 +71,10 @@ public class TransactionService {
         return TransactionResponse.from(transaction);
     }
 
-    public List<TransactionResponse> getTransactions(UUID accountId) {
-        return transactionRepository.findBySourceAccountIdOrTargetAccountId(accountId, accountId).stream()
-                .map(TransactionResponse::from)
-                .collect(Collectors.toList());
+    public Page<TransactionResponse> getTransactions(UUID accountId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        return transactionRepository.findBySourceAccountIdOrTargetAccountId(accountId, accountId, pageable)
+                .map(TransactionResponse::from);
     }
 
     public TransactionResponse getTransaction(UUID id) {

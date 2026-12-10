@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface TransactionRepository extends JpaRepository<Transaction, UUID> {
     Optional<Transaction> findByIdempotencyKey(String idempotencyKey);
-    java.util.List<Transaction> findBySourceAccountIdOrTargetAccountId(UUID sourceId, UUID targetId);
+    org.springframework.data.domain.Page<Transaction> findBySourceAccountIdOrTargetAccountId(UUID sourceId, UUID targetId, org.springframework.data.domain.Pageable pageable);
 }
