@@ -23,6 +23,7 @@ interface Transaction {
 export default function TransfersPage() {
   const { user, logout } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [sourceId, setSourceId] = useState('');
@@ -33,13 +34,15 @@ export default function TransfersPage() {
   const [error, setError] = useState('');
   const [filterAccount, setFilterAccount] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [displayCount, setDisplayCount] = useState(10);
 
   useEffect(() => {
     fetchAccounts();
   }, []);
+
+  useEffect(() => {
+    setTransactions(allTransactions.slice(0, displayCount));
+  }, [allTransactions, displayCount]);
 
   const fetchAccounts = async () => {
     try {
@@ -49,7 +52,7 @@ export default function TransfersPage() {
         setSourceId(res.data.data[0].id);
         if (res.data.data.length > 1) setTargetId(res.data.data[1].id);
       }
-      fetchHistory(res.data.data, 0, false);
+      fetchHistory(res.data.data);
     } catch (err) {
       console.error('Failed to fetch accounts', err);
     } finally {
@@ -57,14 +60,13 @@ export default function TransfersPage() {
     }
   };
 
-  const fetchHistory = async (accountsList: Account[], pageNum: number = 0, append: boolean = false) => {
+  const fetchHistory = async (accountsList: Account[]) => {
     if (accountsList.length === 0) return;
-    if (pageNum === 0) setLoading(true);
-    else setLoadingMore(true);
+    setLoading(true);
     try {
       const allTxns: Transaction[] = [];
       for (const acc of accountsList) {
-        const res = await api.get(`http://localhost:8084/api/transactions?accountId=${acc.id}&page=${pageNum}&size=10`);
+        const res = await api.get(`http://localhost:8084/api/transactions?accountId=${acc.id}&page=0&size=100`);
         const txns = res.data.data.content || res.data.data;
         allTxns.push(...txns);
       }
@@ -75,22 +77,12 @@ export default function TransfersPage() {
         return true;
       });
       unique.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      if (append) {
-        setTransactions((prev) => {
-          const existingIds = new Set(prev.map((t) => t.id));
-          const newUnique = unique.filter((t) => !existingIds.has(t.id));
-          return [...prev, ...newUnique];
-        });
-      } else {
-        setTransactions(unique);
-      }
-      setHasMore(allTxns.length >= 10);
-      setPage(pageNum);
+      setAllTransactions(unique);
+      setDisplayCount(10);
     } catch (err) {
       console.error('Failed to fetch transactions', err);
     } finally {
       setLoading(false);
-      setLoadingMore(false);
     }
   };
 
@@ -115,8 +107,7 @@ export default function TransfersPage() {
       });
       setMessage('Transfer completed successfully');
       setAmount('');
-      fetchAccounts(); // refresh balances
-      fetchHistory(accounts, 0, false);
+      fetchAccounts();
     } catch (err: any) {
       setError(err.response?.data?.message || 'Transfer failed');
     } finally {
@@ -197,7 +188,7 @@ export default function TransfersPage() {
 
         <div className="card">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="card-title">Transaction History ({filteredTransactions.length} of {transactions.length})</h3>
+            <h3 className="card-title">Transaction History ({filteredTransactions.length} of {allTransactions.length})</h3>
             <div className="flex gap-2">
               <select className="form-input" style={{ width: 'auto' }} value={filterAccount} onChange={(e) => setFilterAccount(e.target.value)}>
                 <option value="all">All Accounts</option>
@@ -242,10 +233,10 @@ export default function TransfersPage() {
               </tbody>
             </table>
           )}
-          {hasMore && transactions.length > 0 && (
+          {allTransactions.length > displayCount && (
             <div style={{ textAlign: 'center', marginTop: '1rem' }}>
-              <button className="btn btn-secondary" onClick={() => fetchHistory(accounts, page + 1, true)} disabled={loadingMore}>
-                {loadingMore ? 'Loading...' : 'Load More'}
+              <button className="btn btn-secondary" onClick={() => setDisplayCount((c) => c + 10)}>
+                Load More ({allTransactions.length - displayCount} remaining)
               </button>
             </div>
           )}
