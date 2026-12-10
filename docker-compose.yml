@@ -1,0 +1,238 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: genuinebank
+      POSTGRES_PASSWORD: genuinebank
+      POSTGRES_DB: genuinebank
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U genuinebank -d genuinebank"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+    networks:
+      - genuine-bank-net
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8081'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  customer-service:
+    build:
+      context: .
+      dockerfile: customer-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/customer_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+      AUTH_SERVICE_URL: http://auth-service:8081
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8082'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  account-service:
+    build:
+      context: .
+      dockerfile: account-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/account_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8083'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  transaction-service:
+    build:
+      context: .
+      dockerfile: transaction-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/transaction_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+      ACCOUNT_SERVICE_URL: http://account-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8084'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  card-service:
+    build:
+      context: .
+      dockerfile: card-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/card_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8085'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: genuinebank
+      SPRING_DATASOURCE_PASSWORD: genuinebank
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8086'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      AUTH_SERVICE_URI: http://auth-service:8081
+      CUSTOMER_SERVICE_URI: http://customer-service:8082
+      ACCOUNT_SERVICE_URI: http://account-service:8083
+      TRANSACTION_SERVICE_URI: http://transaction-service:8084
+      CARD_SERVICE_URI: http://card-service:8085
+      NOTIFICATION_SERVICE_URI: http://notification-service:8086
+      AUTH_JWT_SECRET: genuine-bank-secret-key-min-32-chars-long
+      AUTH_JWT_EXPIRATION_MS: "86400000"
+    ports:
+      - "8080:8080"
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      customer-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+      card-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    networks:
+      - genuine-bank-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - genuine-bank-net
+
+volumes:
+  postgres-data:
+
+networks:
+  genuine-bank-net:
+    driver: bridge
