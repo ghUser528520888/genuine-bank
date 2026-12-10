@@ -56,8 +56,9 @@ export default function DashboardPage() {
           </div>
 
           <div className="card">
-            <h3 className="card-title">Quick Actions</h3>
-            <p className="card-body">View accounts, transfer funds, manage cards.</p>
+            <h3 className="card-title">Transfers</h3>
+            <p className="card-body">Transfer funds between accounts.</p>
+            <a href="/transfers" className="btn btn-secondary btn-sm" style={{ marginTop: '0.5rem' }}>Go to Transfers</a>
           </div>
 
           <div className="card">
