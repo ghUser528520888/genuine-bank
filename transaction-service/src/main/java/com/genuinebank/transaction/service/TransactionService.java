@@ -1,6 +1,8 @@
 package com.genuinebank.transaction.service;
 
 import com.genuinebank.transaction.client.AccountServiceClient;
+import com.genuinebank.transaction.client.NotificationRequest;
+import com.genuinebank.transaction.client.NotificationServiceClient;
 import com.genuinebank.transaction.dto.TransactionResponse;
 import com.genuinebank.transaction.dto.TransferRequest;
 import com.genuinebank.transaction.entity.Transaction;
@@ -23,10 +25,12 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final AccountServiceClient accountServiceClient;
+    private final NotificationServiceClient notificationServiceClient;
 
-    public TransactionService(TransactionRepository transactionRepository, AccountServiceClient accountServiceClient) {
+    public TransactionService(TransactionRepository transactionRepository, AccountServiceClient accountServiceClient, NotificationServiceClient notificationServiceClient) {
         this.transactionRepository = transactionRepository;
         this.accountServiceClient = accountServiceClient;
+        this.notificationServiceClient = notificationServiceClient;
     }
 
     @Transactional
@@ -68,6 +72,20 @@ public class TransactionService {
                 .idempotencyKey(request.getIdempotencyKey())
                 .build();
         transactionRepository.save(transaction);
+
+        // Fire-and-forget notification
+        try {
+            notificationServiceClient.receiveNotification(
+                new NotificationRequest(
+                    UUID.fromString("b371d3aa-60c3-40df-a6c5-c17a9b85a8e8"),
+                    "TRANSFER",
+                    "Transfer of " + request.getAmount() + " completed from " + request.getSourceAccountId() + " to " + request.getTargetAccountId(),
+                    "SENT"
+                )
+            );
+        } catch (Exception e) {
+            // Don't break transfer flow
+        }
 
         return TransactionResponse.from(transaction);
     }
