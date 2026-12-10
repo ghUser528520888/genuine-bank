@@ -44,8 +44,9 @@ export default function DashboardPage() {
 
         <div className="card-grid">
           <div className="card">
-            <h3 className="card-title">Dashboard</h3>
-            <p className="card-body">View your account summary and recent activity.</p>
+            <h3 className="card-title">Profile</h3>
+            <p className="card-body">View and update your personal information.</p>
+            <a href="/profile" className="btn btn-secondary btn-sm" style={{ marginTop: '0.5rem' }}>Go to Profile</a>
           </div>
 
           <div className="card">
