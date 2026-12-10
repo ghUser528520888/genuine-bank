@@ -33,6 +33,9 @@ export default function TransfersPage() {
   const [error, setError] = useState('');
   const [filterAccount, setFilterAccount] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     fetchAccounts();
@@ -46,7 +49,7 @@ export default function TransfersPage() {
         setSourceId(res.data.data[0].id);
         if (res.data.data.length > 1) setTargetId(res.data.data[1].id);
       }
-      fetchHistory(res.data.data);
+      fetchHistory(res.data.data, 0, false);
     } catch (err) {
       console.error('Failed to fetch accounts', err);
     } finally {
@@ -54,13 +57,14 @@ export default function TransfersPage() {
     }
   };
 
-  const fetchHistory = async (accountsList: Account[]) => {
+  const fetchHistory = async (accountsList: Account[], pageNum: number = 0, append: boolean = false) => {
     if (accountsList.length === 0) return;
-    setLoading(true);
+    if (pageNum === 0) setLoading(true);
+    else setLoadingMore(true);
     try {
       const allTxns: Transaction[] = [];
       for (const acc of accountsList) {
-        const res = await api.get(`http://localhost:8084/api/transactions?accountId=${acc.id}&page=0&size=50`);
+        const res = await api.get(`http://localhost:8084/api/transactions?accountId=${acc.id}&page=${pageNum}&size=10`);
         const txns = res.data.data.content || res.data.data;
         allTxns.push(...txns);
       }
@@ -71,11 +75,22 @@ export default function TransfersPage() {
         return true;
       });
       unique.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setTransactions(unique);
+      if (append) {
+        setTransactions((prev) => {
+          const existingIds = new Set(prev.map((t) => t.id));
+          const newUnique = unique.filter((t) => !existingIds.has(t.id));
+          return [...prev, ...newUnique];
+        });
+      } else {
+        setTransactions(unique);
+      }
+      setHasMore(allTxns.length >= 10);
+      setPage(pageNum);
     } catch (err) {
       console.error('Failed to fetch transactions', err);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -92,7 +107,7 @@ export default function TransfersPage() {
     setMessage('');
     setError('');
     try {
-      const res = await api.post('http://localhost:8084/api/transactions/transfers', {
+      await api.post('http://localhost:8084/api/transactions/transfers', {
         sourceAccountId: sourceId,
         targetAccountId: targetId,
         amount: parseFloat(amount),
@@ -101,7 +116,7 @@ export default function TransfersPage() {
       setMessage('Transfer completed successfully');
       setAmount('');
       fetchAccounts(); // refresh balances
-      fetchHistory(accounts);
+      fetchHistory(accounts, 0, false);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Transfer failed');
     } finally {
@@ -226,6 +241,13 @@ export default function TransfersPage() {
                 })}
               </tbody>
             </table>
+          )}
+          {hasMore && transactions.length > 0 && (
+            <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+              <button className="btn btn-secondary" onClick={() => fetchHistory(accounts, page + 1, true)} disabled={loadingMore}>
+                {loadingMore ? 'Loading...' : 'Load More'}
+              </button>
+            </div>
           )}
         </div>
       </main>
