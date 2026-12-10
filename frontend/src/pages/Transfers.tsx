@@ -44,7 +44,7 @@ export default function TransfersPage() {
 
   const fetchAccounts = async () => {
     try {
-      const res = await api.get('/api/accounts?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get(`/api/accounts?customerId=${user?.customerId}`);
       setAccounts(res.data.data);
       if (res.data.data.length > 0) {
         setSourceId(res.data.data[0].id);

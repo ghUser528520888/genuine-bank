@@ -22,7 +22,7 @@ export default function CardsPage() {
 
   const fetchCards = async () => {
     try {
-      const res = await api.get('/api/cards?customerId=b371d3aa-60c3-40df-a6c5-c17a9b85a8e8');
+      const res = await api.get(`/api/cards?customerId=${user?.customerId}`);
       setCards(res.data.data);
     } catch (err) {
       console.error('Failed to fetch cards', err);
