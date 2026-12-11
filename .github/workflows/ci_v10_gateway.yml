@@ -34,7 +34,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -77,7 +77,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -123,7 +123,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -166,7 +166,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -209,7 +209,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -252,7 +252,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -295,7 +295,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
@@ -338,7 +338,7 @@ jobs:
               <mirror>
                 <id>central-mirror</id>
                 <name>Central Mirror (repo1)</name>
-                <url>https://repo1.maven.org/maven2</url>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
                 <mirrorOf>central</mirrorOf>
               </mirror>
             </mirrors>
